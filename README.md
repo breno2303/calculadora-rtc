@@ -70,35 +70,7 @@ Aba "Ajuda": glossário (CBS, IBS, IS, NCM, NBS, CST, cClassTrib, alíquotas, Si
 ### Verificação (casos de teste automáticos)
 Aba "Verificação": executa os casos de `config\casos-teste.json`, com resultados dos exemplos e dos testes oficiais dos repositórios (exemplo do Regime Geral, base unificada, regimes e erros do Simples) e de fórmulas locais (alíquotas efetivas nos tetos das faixas e as fixtures de CBS/IBS do Anexo I e II). Mostra passou/falhou com o valor obtido e o esperado. Rode após atualizar os repositórios ou o banco; novos casos podem ser acrescentados ao arquivo.
 
-
-## Automação das atualizações
-O que **pode** ser automatizado (dados, build, testes, publicação) e o que **não deve** (decisão sobre alíquotas e normas):
-
-| Etapa | Automática? | Como |
-|---|---|---|
-| Baixar as versões novas dos repositórios da Receita | Sim | `atualizar-local.bat` (local) ou o fluxo semanal do GitHub |
-| Regenerar banco, JARs e WASM | Sim | `construir.bat` (chamado pelos dois acima) |
-| Testar contra os casos oficiais | Sim | `node testes/verificar.mjs [url]` (código de saída 1 se algum caso falhar) |
-| Gerar, assinar e publicar o instalador | Sim | `.github/workflows/atualizar.yml` (toda segunda-feira, e sob demanda) |
-| Avisar o usuário de nova versão | Sim | `config\atualizacao.json` aponta para o `versao.json` publicado |
-| Detectar que a base oficial já traz a alíquota da CBS | Sim | a tela mostra "Base oficial da API (CBS)" sob as alíquotas |
-| Lembrar de conferir normas | Sim | `.github/workflows/lembrete.yml` abre um chamado mensal com a lista de conferência |
-| Fixar a alíquota (Resolução do Senado) e as tabelas do CGSN | **Não** | decisão humana: edite `config\aliquotas.json` / `config\simples.json` |
-
 **Atualização local (sem GitHub):** com JDK 25 e internet, rode `atualizar-local.bat`. Ele baixa os três repositórios (organização `ReceitaFederal`, ajuste `ORG` no script se mudar), apaga o banco antigo e roda `construir.bat`. Depois abra o aplicativo e rode a aba Verificação.
-
-**Atualização na nuvem (GitHub Actions):**
-1. Crie um repositório no GitHub e envie esta pasta (sem as pastas dos três repositórios da Receita nem `bin`, `calculadora\db` e `dist`; o fluxo as baixa sozinho).
-2. Em Settings > Actions, permita a execução e a escrita no repositório. Rode "Atualizar dados e gerar instalador" manualmente uma vez (Actions > Run workflow).
-3. Opcional, para assinar: crie os segredos `CERT_PFX_BASE64` (o .pfx em Base64) e `CERT_SENHA`.
-4. A cada execução bem-sucedida o fluxo publica uma versão (Releases) com o instalador e o `versao.json`, e o aplicativo instalado passa a avisar o usuário. Se os casos de verificação falharem, nada é publicado.
-O passo a passo completo está em `GUIA-GITHUB.md`. Os fluxos não foram executados no GitHub ainda: confira o primeiro resultado em Actions e ajuste se algum passo falhar.
-
-## Instalador, assinatura e distribuição (Windows)
-- `empacotar.bat`: compila o launcher, cria o Java embutido (jlink), gera `dist\app\CalculadoraRTC\CalculadoraRTC.exe` (jpackage, com ícone) e, com o Inno Setup 6 instalado, `dist\Instalador-CalculadoraRTC.exe` (instalação por usuário, sem administrador). Se faltar módulo Java em execução, use `set MODULOS=ALL-MODULE-PATH` antes.
-- O aplicativo instalado mostra uma pequena janela com "Abrir no navegador" e "Encerrar" (fechar no X só minimiza).
-- **Assinatura digital:** defina `CERT_PFX` (caminho do .pfx) e `CERT_SENHA`; o `empacotar.bat` chama `assinar.bat` para assinar o .exe e o instalador (signtool do Windows SDK, carimbo de tempo DigiCert). É necessário um certificado de assinatura de código emitido por uma autoridade certificadora. Sem assinatura, o Windows SmartScreen pode alertar.
-- Licenças dos repositórios (MIT, conforme os READMEs) são copiadas para `app\licencas`.
 
 ## Limitações conhecidas
 - Não testado ainda com notas reais nem em Windows no aplicativo empacotado; rode a aba Verificação e confira lotes com casos conhecidos.
