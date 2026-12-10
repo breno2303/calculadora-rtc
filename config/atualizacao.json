@@ -1,0 +1,5 @@
+{
+ "instrucoes": "versaoAtual deve ser igual à AppVersion de instalador.iss. Para ativar o aviso de atualização, publique em um endereço https um arquivo JSON com {\"versao\":\"0.2.0\",\"url\":\"https://.../Instalador-CalculadoraRTC.exe\"} e informe o endereço em urlVersao. O aplicativo apenas avisa; a instalação é feita pelo usuário.",
+ "versaoAtual": "0.1.0",
+ "urlVersao": ""
+}

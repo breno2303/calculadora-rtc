@@ -1,0 +1,77 @@
+# Reconstrói o aplicativo com as versões mais recentes dos repositórios da Receita, roda os casos de verificação
+# e, se tudo passar, publica o instalador e o versao.json (lido pelo aviso de atualização do aplicativo).
+name: Atualizar dados e gerar instalador
+on:
+  schedule:
+    - cron: '0 9 * * 1'   # toda segunda-feira, 09:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  construir:
+    runs-on: windows-latest
+    env:
+      HAS_CERT: ${{ secrets.CERT_PFX_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: ReceitaFederal/calculadora-rtc-regime-regular, path: regime-regular }
+      - uses: actions/checkout@v4
+        with: { repository: ReceitaFederal/calculadora-rtc-simples-nacional, path: simples-nacional }
+      - uses: actions/checkout@v4
+        with: { repository: ReceitaFederal/calculadora-rtc-gerador-danfse, path: danfse }
+      - uses: actions/setup-java@v4
+        with: { java-version: '25', distribution: temurin }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: danfse/go.mod }
+      - name: Definir versão
+        shell: pwsh
+        run: |
+          $v = "0.1.${{ github.run_number }}"
+          "VERSAO=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Get-Content instalador.iss) -replace '^AppVersion=.*', "AppVersion=$v" | Set-Content instalador.iss
+          $c = Get-Content config/atualizacao.json -Raw | ConvertFrom-Json
+          $c.versaoAtual = $v
+          $c.urlVersao = "https://github.com/${{ github.repository }}/releases/latest/download/versao.json"
+          $c | ConvertTo-Json | Set-Content config/atualizacao.json -Encoding utf8
+      - name: Construir (banco, JARs e WASM)
+        shell: cmd
+        run: construir.bat
+      - name: Verificar contra os casos oficiais
+        shell: pwsh
+        run: |
+          $p = Start-Process java -ArgumentList '-Djava.awt.headless=true','Launcher.java' -PassThru -RedirectStandardOutput launcher.out -RedirectStandardError launcher.err
+          $pronto = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://localhost:9000/api/regime/calculadora/dados-abertos/ufs).StatusCode -eq 200) { $pronto = $true; break } } catch { }
+            Start-Sleep 2
+          }
+          if (-not $pronto) { Get-Content launcher.out, launcher.err; throw 'As APIs não iniciaram.' }
+          node testes/verificar.mjs http://localhost:9000
+          $codigo = $LASTEXITCODE
+          Stop-Process -Id $p.Id -Force
+          exit $codigo
+      - name: Instalar o Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Certificado de assinatura (opcional)
+        if: env.HAS_CERT == 'true'
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String('${{ secrets.CERT_PFX_BASE64 }}'))
+          "CERT_PFX=$env:RUNNER_TEMP\cert.pfx" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CERT_SENHA=${{ secrets.CERT_SENHA }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Empacotar (e assinar, se houver certificado)
+        shell: cmd
+        run: empacotar.bat
+      - name: Gerar versao.json
+        shell: pwsh
+        run: |
+          @{ versao = $env:VERSAO; url = "https://github.com/${{ github.repository }}/releases/download/v$($env:VERSAO)/Instalador-CalculadoraRTC.exe" } | ConvertTo-Json | Set-Content versao.json -Encoding utf8
+      - name: Publicar a versão
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSAO }}
+          name: Calculadora RTC ${{ env.VERSAO }}
+          files: |
+            dist/Instalador-CalculadoraRTC.exe
+            versao.json

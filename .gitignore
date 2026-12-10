@@ -1,0 +1,19 @@
+# Repositórios oficiais da Receita (baixados pelo fluxo do GitHub ou por atualizar-local.bat)
+/regime-regular/
+/simples-nacional/
+/danfse/
+
+# Arquivos gerados
+/bin/*.jar
+/bin/danfse-service*
+/calculadora/db/*.db
+/web/wasm/
+/dist/
+*.log
+launcher.out
+launcher.err
+
+# Segredos e arquivos locais: nunca envie ao GitHub
+*.pfx
+*.p12
+*.zip

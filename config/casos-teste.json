@@ -1,0 +1,872 @@
+{
+ "instrucoes": "Casos de verificação. 'esperado' compara o caminho da resposta (números com tolerância de 0,005). Adicione casos conforme novos exemplos oficiais.",
+ "casos": [
+  {
+   "nome": "Regime Geral: exemplo oficial (4 itens, com IS e erro no item 4)",
+   "fonte": "docs/exemplos.md do repositório regime-regular",
+   "corpo": {
+    "id": "6194602ea71cbf9431c236de4409d920",
+    "versao": "1.0.0",
+    "dhFatoGerador": "2027-03-10T10:00:00-03:00",
+    "municipio": 4314902,
+    "uf": "RS",
+    "itens": [
+     {
+      "numero": 1,
+      "ncm": "10063021",
+      "cst": "200",
+      "cClassTrib": "200003",
+      "baseCalculo": 100.0,
+      "quantidade": 20,
+      "unidade": "KG",
+      "aliquotasNominais": {
+       "cbs": 8.8,
+       "ibsEstadual": 0.05,
+       "ibsMunicipal": 0.05
+      }
+     },
+     {
+      "numero": 2,
+      "ncm": "22030000",
+      "cst": "000",
+      "cClassTrib": "000001",
+      "quantidade": 12,
+      "unidade": "LT",
+      "impostoSeletivo": {
+       "cst": "000",
+       "cClassTrib": "000001",
+       "baseCalculo": 150.0,
+       "quantidade": 12,
+       "unidade": "LT",
+       "impostoInformado": 15.0
+      },
+      "aliquotasNominais": {
+       "cbs": 8.8,
+       "ibsEstadual": 0.05,
+       "ibsMunicipal": 0.05,
+       "impostoSeletivo": {
+        "adValorem": 10.0
+       }
+      }
+     },
+     {
+      "numero": 3,
+      "nbs": "122011200",
+      "cst": "200",
+      "cClassTrib": "200028",
+      "baseCalculo": 1200.0,
+      "aliquotasNominais": {
+       "cbs": 8.8,
+       "ibsEstadual": 0.05,
+       "ibsMunicipal": 0.05
+      }
+     },
+     {
+      "numero": 4,
+      "ncm": "02013000",
+      "cst": "200",
+      "cClassTrib": "200035",
+      "baseCalculo": 80.0,
+      "aliquotasNominais": {
+       "cbs": 8.8,
+       "ibsEstadual": 0.05,
+       "ibsMunicipal": 0.05
+      }
+     }
+    ]
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "objetos[0].tribCalc.IBSCBS.gIBSCBS.gCBS.vCBS",
+     "igual": "0.00"
+    },
+    {
+     "caminho": "objetos[2].tribCalc.IBSCBS.gIBSCBS.gCBS.vCBS",
+     "igual": "42.24"
+    },
+    {
+     "caminho": "objetos[2].tribCalc.IBSCBS.gIBSCBS.vIBS",
+     "igual": "0.48"
+    },
+    {
+     "caminho": "objetos[3].estadoItem",
+     "igual": "INCONSISTENCIA_ENTRADA"
+    },
+    {
+     "caminho": "objetos[3].erros[0].code",
+     "igual": "REG-011"
+    },
+    {
+     "caminho": "total.tribCalc.IBSCBSTot.vBCIBSCBS",
+     "igual": "1465.00"
+    },
+    {
+     "caminho": "total.tribCalc.IBSCBSTot.gCBS.vCBS",
+     "igual": "56.76"
+    },
+    {
+     "caminho": "total.tribCalc.IBSCBSTot.gIBS.vIBS",
+     "igual": "0.64"
+    }
+   ],
+   "url": "/api/regime/calculadora/observabilidade/regime-geral"
+  },
+  {
+   "nome": "Base de cálculo unificada (2027, bem)",
+   "fonte": "docs/exemplos.md do repositório regime-regular",
+   "corpo": {
+    "anoFatoGerador": 2027,
+    "tipoDocumento": 55,
+    "natureza": "bem",
+    "vProd": 1000.0,
+    "vFrete": 50.0,
+    "vSeg": 20.0,
+    "vOutro": 10.0,
+    "vDesc": 50.0,
+    "vIS": 30.0,
+    "vPIS": 9.25,
+    "vCOFINS": 46.25,
+    "vICMS": 180.0,
+    "vFCP": 10.0
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "baseRG",
+     "igual": "870"
+    },
+    {
+     "caminho": "baseIS",
+     "igual": "840"
+    },
+    {
+     "caminho": "baseSN",
+     "igual": "1060"
+    }
+   ],
+   "url": "/api/regime/calculadora/base-calculo/base-calculo-unificada"
+  },
+  {
+   "nome": "Simples NFS-e: regime SN_PLENO e valores",
+   "fonte": "fixtures dos testes do projeto; valores observados na execução real",
+   "corpo": {
+    "id": "op-1",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "91",
+    "opSimpNac": "3",
+    "regApIBSCBSSN": "1",
+    "regApTribSN": "1",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cClassTrib": "000001",
+      "baseCalculo": "10000.00",
+      "cAtivSN": "07",
+      "tribISSQN": "1",
+      "tpRetISSQN": "1"
+     }
+    ]
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "SN_PLENO"
+    },
+    {
+     "caminho": "objetos[0].estadoItem",
+     "igual": "CALCULADO"
+    },
+    {
+     "caminho": "objetos[0].tribCalc.vCBSSN",
+     "igual": "222.00"
+    },
+    {
+     "caminho": "objetos[0].tribCalc.vIBSSN",
+     "igual": "3.00"
+    },
+    {
+     "caminho": "objetos[0].tribCalc.totalItem",
+     "igual": "225.00"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NFS-e: regApIBSCBSSN 2 → SN_SUBLIMITE",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-1",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "91",
+    "opSimpNac": "3",
+    "regApIBSCBSSN": "2",
+    "regApTribSN": "1",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cClassTrib": "000001",
+      "baseCalculo": "10000.00",
+      "cAtivSN": "07",
+      "tribISSQN": "1",
+      "tpRetISSQN": "1"
+     }
+    ]
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "SN_SUBLIMITE"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NFS-e: regApIBSCBSSN 3 → SOMENTE_RECEITA",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-1",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "91",
+    "opSimpNac": "3",
+    "regApIBSCBSSN": "3",
+    "regApTribSN": "1",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cClassTrib": "000001",
+      "baseCalculo": "10000.00",
+      "cAtivSN": "07",
+      "tribISSQN": "1",
+      "tpRetISSQN": "1"
+     }
+    ]
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "SOMENTE_RECEITA"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NFS-e: opSimpNac 4 → PENDENTE",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-1",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "91",
+    "opSimpNac": "4",
+    "regApIBSCBSSN": "1",
+    "regApTribSN": "1",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cClassTrib": "000001",
+      "baseCalculo": "10000.00",
+      "cAtivSN": "07",
+      "tribISSQN": "1",
+      "tpRetISSQN": "1"
+     }
+    ]
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "PENDENTE"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NF-e: CRT 1 → SN_PLENO",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-2",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "55",
+    "CRT": "1",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cAtivSN": "01",
+      "cClassTrib": "000001",
+      "baseCalculo": "1000.00",
+      "valorImpostoSeletivo": "0.00"
+     }
+    ]
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "SN_PLENO"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NF-e: CRT 2 → SN_SUBLIMITE",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-2",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "55",
+    "CRT": "2",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cAtivSN": "01",
+      "cClassTrib": "000001",
+      "baseCalculo": "1000.00",
+      "valorImpostoSeletivo": "0.00"
+     }
+    ]
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "SN_SUBLIMITE"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NF-e: CRT 1 + tpRegimeIBSCBS 1 → SOMENTE_RECEITA",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-2",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "55",
+    "CRT": "1",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cAtivSN": "01",
+      "cClassTrib": "000001",
+      "baseCalculo": "1000.00",
+      "valorImpostoSeletivo": "0.00"
+     }
+    ],
+    "tpRegimeIBSCBS": "1"
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "SOMENTE_RECEITA"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NF-e: CRT 3 + tpRegimeIBSCBS 2 → PENDENTE",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-2",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "55",
+    "CRT": "3",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cAtivSN": "01",
+      "cClassTrib": "000001",
+      "baseCalculo": "1000.00",
+      "valorImpostoSeletivo": "0.00"
+     }
+    ],
+    "tpRegimeIBSCBS": "2"
+   },
+   "status": 200,
+   "esperado": [
+    {
+     "caminho": "oper.regimeApuracao",
+     "igual": "PENDENTE"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NF-e: CRT 3 sem tpRegimeIBSCBS → erro VSN-019",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-2",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "55",
+    "CRT": "3",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cAtivSN": "01",
+      "cClassTrib": "000001",
+      "baseCalculo": "1000.00",
+      "valorImpostoSeletivo": "0.00"
+     }
+    ]
+   },
+   "status": 422,
+   "esperado": [
+    {
+     "caminho": "errors[0].code",
+     "igual": "VSN-019"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  },
+  {
+   "nome": "Simples NF-e: CRT 1 + tpRegimeIBSCBS 2 → erro VSN-018",
+   "fonte": "testes de integração do projeto",
+   "corpo": {
+    "id": "op-2",
+    "versao": "3.0.0",
+    "data": "2027-03-15",
+    "tpDoc": "55",
+    "CRT": "1",
+    "aliquotasEfetivas": {
+     "fatorR": true,
+     "impedimentoSublimite": false,
+     "anexoI": {
+      "pCBSSN": "1.1612",
+      "pIBSSN": "0.0129"
+     },
+     "anexoII": {
+      "pCBSSN": "1.1184",
+      "pIBSSN": "0.0121"
+     },
+     "anexoIII": {
+      "pCBSSN": "2.2154",
+      "pIBSSN": "0.0257",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.99",
+       "pIBSSN": "0.0231"
+      }
+     },
+     "anexoIV": {
+      "pCBSSN": "2.0119",
+      "pIBSSN": "0.022",
+      "semRedistribuicaoISS": {
+       "pCBSSN": "1.85",
+       "pIBSSN": "0.0202"
+      }
+     },
+     "anexoV": {
+      "pCBSSN": "3.2534",
+      "pIBSSN": "0.0363"
+     }
+    },
+    "itens": [
+     {
+      "numero": 1,
+      "cAtivSN": "01",
+      "cClassTrib": "000001",
+      "baseCalculo": "1000.00",
+      "valorImpostoSeletivo": "0.00"
+     }
+    ],
+    "tpRegimeIBSCBS": "2"
+   },
+   "status": 422,
+   "esperado": [
+    {
+     "caminho": "errors[0].code",
+     "igual": "VSN-018"
+    }
+   ],
+   "url": "/api/simples/calculadora/observabilidade/simples-nacional/nao-assistido"
+  }
+ ],
+ "locais": [
+  {
+   "nome": "Alíquota efetiva no teto da faixa 5, Anexo I",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "I",
+   "rbt12": 3600000,
+   "efetiva": 11.875
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 5, Anexo II",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "II",
+   "rbt12": 3600000,
+   "efetiva": 12.325
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 5, Anexo III",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "III",
+   "rbt12": 3600000,
+   "efetiva": 17.51
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 5, Anexo IV",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "IV",
+   "rbt12": 3600000,
+   "efetiva": 16.89
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 5, Anexo V",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "V",
+   "rbt12": 3600000,
+   "efetiva": 21.275
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 6, Anexo I",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "I",
+   "rbt12": 4800000,
+   "efetiva": 11.125
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 6, Anexo II",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "II",
+   "rbt12": 4800000,
+   "efetiva": 15.0
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 6, Anexo III",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "III",
+   "rbt12": 4800000,
+   "efetiva": 19.5
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 6, Anexo IV",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "IV",
+   "rbt12": 4800000,
+   "efetiva": 15.75
+  },
+  {
+   "nome": "Alíquota efetiva no teto da faixa 6, Anexo V",
+   "fonte": "fórmula da LC 123/2006 conferida com fontes públicas",
+   "anexo": "V",
+   "rbt12": 4800000,
+   "efetiva": 19.25
+  },
+  {
+   "nome": "Repartição CBS do Anexo I (RBT12 R$ 720.000, 2027): 1,1612%",
+   "fonte": "fixtures dos testes do projeto",
+   "anexo": "I",
+   "rbt12": 720000,
+   "data": "2027-03-15",
+   "pCBS": 1.1612,
+   "pIBS": 0.0129
+  },
+  {
+   "nome": "Repartição CBS do Anexo II (RBT12 R$ 720.000, 2027): 1,1184%",
+   "fonte": "fixtures dos testes do projeto",
+   "anexo": "II",
+   "rbt12": 720000,
+   "data": "2027-03-15",
+   "pCBS": 1.1184,
+   "pIBS": 0.0121
+  }
+ ]
+}

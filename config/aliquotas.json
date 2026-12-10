@@ -1,0 +1,36 @@
+{
+  "instrucoes": "Alíquotas nominais padrão por período, em %. Edite este arquivo quando a legislação mudar e reabra o aplicativo. status: oficial | a_confirmar | exemplo.",
+  "atualizadoEm": "2026-12-09",
+  "periodos": [
+    {
+      "de": "2027-01-01",
+      "ate": "2027-12-31",
+      "status": "a_confirmar",
+      "cbs": 10.4,
+      "ibsEstadual": 0.05,
+      "ibsMunicipal": 0.05,
+      "fonte": "CAE do Senado aprovou em 09/12/2026 a CBS de referência de 10,5%; em 2027–2028 a CBS cobrada é a referência menos 0,1 p.p. (10,4%). Falta o plenário (prazo legal 15/12/2026); sem resolução, vale o cálculo do TCU (11,3%, ou seja, 11,2%). IBS 0,05% estadual + 0,05% municipal. Confirme na resolução publicada."
+    }
+  ],
+  "padrao": {
+    "status": "exemplo",
+    "cbs": 8.8,
+    "ibsEstadual": 0.05,
+    "ibsMunicipal": 0.05,
+    "fonte": "Exemplo da documentação do projeto (não é alíquota real). Use apenas para testes."
+  },
+  "cenarios": [
+    {
+      "nome": "CBS 11,2% (se o Senado não votar: referência do TCU, 11,3%, menos 0,1 p.p.)",
+      "cbs": 11.2,
+      "ibsEstadual": 0.05,
+      "ibsMunicipal": 0.05
+    },
+    {
+      "nome": "CBS 12,0% (hipótese de sensibilidade)",
+      "cbs": 12.0,
+      "ibsEstadual": 0.05,
+      "ibsMunicipal": 0.05
+    }
+  ]
+}

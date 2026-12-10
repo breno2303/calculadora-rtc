@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe>
+<ide><mod>55</mod><dhEmi>2027-03-10T09:00:00-03:00</dhEmi></ide>
+<emit><enderEmit><cMun>3550308</cMun><UF>SP</UF></enderEmit></emit>
+<dest><enderDest><cMun>4314902</cMun><UF>RS</UF></enderDest></dest>
+<det nItem="1"><prod><NCM>10063021</NCM><qCom>20.0000</qCom><uCom>KG</uCom><vProd>100.00</vProd></prod>
+ <imposto><ICMS><ICMS00><CST>00</CST><vBC>100.00</vBC></ICMS00></ICMS><IBSCBS><CST>200</CST><cClassTrib>200003</cClassTrib><gIBSCBS><vBC>100.00</vBC></gIBSCBS></IBSCBS></imposto></det>
+<det nItem="2"><prod><NCM>02013000</NCM><qCom>1</qCom><uCom>UN</uCom><vProd>80.00</vProd></prod>
+ <imposto><IBSCBS><CST>200</CST><cClassTrib>200035</cClassTrib></IBSCBS></imposto></det>
+</infNFe></NFe></nfeProc>

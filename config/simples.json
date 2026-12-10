@@ -1,0 +1,166 @@
+{
+ "instrucoes": "Tabelas do Simples Nacional (LC 123/2006, Anexos I a V) e repartição de CBS/IBS. 'reparticao' traz só o que foi verificado; complete com o Anexo da Resolução CGSN 196/2026 ou use os valores do PGDAS-D.",
+ "limites": [
+  180000,
+  360000,
+  720000,
+  1800000,
+  3600000,
+  4800000
+ ],
+ "tabelas": {
+  "I": [
+   [
+    4.0,
+    0
+   ],
+   [
+    7.3,
+    5940
+   ],
+   [
+    9.5,
+    13860
+   ],
+   [
+    10.7,
+    22500
+   ],
+   [
+    14.3,
+    87300
+   ],
+   [
+    19.0,
+    378000
+   ]
+  ],
+  "II": [
+   [
+    4.5,
+    0
+   ],
+   [
+    7.8,
+    5940
+   ],
+   [
+    10.0,
+    13860
+   ],
+   [
+    11.2,
+    22500
+   ],
+   [
+    14.7,
+    85500
+   ],
+   [
+    30.0,
+    720000
+   ]
+  ],
+  "III": [
+   [
+    6.0,
+    0
+   ],
+   [
+    11.2,
+    9360
+   ],
+   [
+    13.5,
+    17640
+   ],
+   [
+    16.0,
+    35640
+   ],
+   [
+    21.0,
+    125640
+   ],
+   [
+    33.0,
+    648000
+   ]
+  ],
+  "IV": [
+   [
+    4.5,
+    0
+   ],
+   [
+    9.0,
+    8100
+   ],
+   [
+    10.2,
+    12420
+   ],
+   [
+    14.0,
+    39780
+   ],
+   [
+    22.0,
+    183780
+   ],
+   [
+    33.0,
+    828000
+   ]
+  ],
+  "V": [
+   [
+    15.5,
+    0
+   ],
+   [
+    18.0,
+    4500
+   ],
+   [
+    19.5,
+    9900
+   ],
+   [
+    20.5,
+    17100
+   ],
+   [
+    23.0,
+    62100
+   ],
+   [
+    30.5,
+    540000
+   ]
+  ]
+ },
+ "reparticao": [
+  {
+   "anexo": "I",
+   "de": "2027-01-01",
+   "ate": "2028-12-31",
+   "cbs": 15.33,
+   "ibs": 0.17,
+   "status": "a_confirmar",
+   "fonte": "Conferido com as fixtures dos testes do projeto (faixa 3) e com fontes públicas (faixa 1); confirme as demais faixas no Anexo I da Resolução CGSN 196/2026."
+  },
+  {
+   "anexo": "II",
+   "de": "2027-01-01",
+   "ate": "2028-12-31",
+   "cbs": 13.85,
+   "ibs": 0.15,
+   "status": "a_confirmar",
+   "fonte": "Conferido com as fixtures dos testes do projeto (faixa 3); CBS+IBS = 14,00% da guia. Confirme no Anexo II da Resolução CGSN 196/2026."
+  }
+ ],
+ "avisos": {
+  "I-6": "Fontes públicas indicam que a alíquota nominal da 6ª faixa do Anexo I cai para 18,9% em 2027 e 2028. A tabela acima usa 19,0%: confirme na Resolução CGSN 196/2026."
+ }
+}
