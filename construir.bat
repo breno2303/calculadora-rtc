@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if "%JAVA_HOME%"=="" (echo Defina JAVA_HOME com a pasta do JDK 25 e tente de novo. & exit /b 1)
+call ambiente.bat || exit /b 1
 
 REM Localiza cada repositorio: a propria pasta ou a subpasta (zip extraido em duplicidade)
 call :achar RR regime-regular mvnw.cmd

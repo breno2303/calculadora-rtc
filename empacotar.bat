@@ -2,12 +2,15 @@
 setlocal
 cd /d "%~dp0"
 REM Gera dist\app\CalculadoraRTC (aplicativo com Java embutido) e, se o Inno Setup estiver instalado, o instalador .exe
-if "%JAVA_HOME%"=="" (echo Defina JAVA_HOME com a pasta do JDK 25. & exit /b 1)
+call ambiente.bat || exit /b 1
 set "PATH=%JAVA_HOME%\bin;%PATH%"
 if not exist bin\api-regime-geral.jar call construir.bat
 if not exist bin\api-regime-geral.jar (echo Faltam os JARs em bin\. Rode construir.bat. & exit /b 1)
 if not exist bin\api-simples-nacional.jar (echo Falta bin\api-simples-nacional.jar. & exit /b 1)
 if not exist calculadora\db\calculadora-pro.db (echo Falta calculadora\db\calculadora-pro.db. & exit /b 1)
+REM O DANFSe no navegador precisa do WASM, gerado com o Go. Sem ele a aba DANFSe fica indisponivel para o usuario.
+if not defined SEM_DANFSE if not exist web\wasm\danfse.wasm (echo ERRO: web\wasm\danfse.wasm nao existe. Instale o Go e rode construir.bat, ou defina SEM_DANFSE=1 para empacotar sem o DANFSe. & exit /b 1)
+if not defined SEM_DANFSE if not exist web\wasm\wasm_exec.js (echo ERRO: web\wasm\wasm_exec.js nao existe. Rode construir.bat com o Go instalado. & exit /b 1)
 
 if exist dist rmdir /s /q dist
 mkdir dist\classes dist\input
@@ -30,9 +33,13 @@ xcopy /e /i /y bin "%APP%\bin" >nul
 xcopy /e /i /y web "%APP%\web" >nul
 xcopy /e /i /y calculadora "%APP%\calculadora" >nul
 xcopy /e /i /y config "%APP%\config" >nul
+REM Versao instalada: sem os botoes "Preencher exemplo" (so existem para testes internos)
+echo {"botoesExemplo": false}> "%APP%\config\recursos.json"
 mkdir "%APP%\licencas"
 for %%d in (regime-regular simples-nacional danfse) do if exist "%%d\LICENSE" copy /y "%%d\LICENSE" "%APP%\licencas\LICENSE-%%d.txt" >nul
 
+REM Manifesto de integridade: o aplicativo recusa subir as APIs se bin, web ou launcher.jar forem alterados depois da instalacao
+"%JAVA_HOME%\bin\java.exe" -cp dist\input\launcher.jar Launcher gerar-integridade "%APP%" || exit /b 1
 if defined CERT_PFX call assinar.bat app || exit /b 1
 echo == Instalador ==
 where iscc >nul 2>nul
@@ -43,4 +50,6 @@ if errorlevel 1 (
 )
 iscc instalador.iss || exit /b 1
 if defined CERT_PFX call assinar.bat setup || exit /b 1
+powershell -NoProfile -Command "$h=(Get-FileHash dist\Instalador-CalculadoraRTC.exe -Algorithm SHA256).Hash.ToLower(); \"$h  Instalador-CalculadoraRTC.exe\" | Set-Content dist\SHA256SUMS.txt -Encoding ascii" || exit /b 1
 echo Pronto: dist\Instalador-CalculadoraRTC.exe
+echo SHA-256 em dist\SHA256SUMS.txt (publique junto com o instalador)

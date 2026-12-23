@@ -5,7 +5,9 @@ AppVersion=0.1.0
 AppPublisher=Prototipo - nao e um produto oficial da Receita Federal
 DefaultDirName={autopf}\CalculadoraRTC
 DefaultGroupName=Calculadora RTC
-PrivilegesRequired=lowest
+; Padrao: instalar em Program Files (somente administradores alteram os arquivos). O usuario pode escolher "somente para mim" na janela inicial.
+PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=dist
 OutputBaseFilename=Instalador-CalculadoraRTC
 Compression=lzma2

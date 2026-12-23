@@ -1,0 +1,4 @@
+Coloque aqui os instaladores usados por preparar-ambiente.bat (so na maquina que constroi o programa):
+  - jdk-25*.msi   (de preferencia MSI; .exe tambem e aceito)
+  - go*.windows-amd64.msi
+Esses arquivos nao sao enviados ao GitHub (veja .gitignore).

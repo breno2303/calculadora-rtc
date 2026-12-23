@@ -3,6 +3,7 @@ setlocal
 cd /d "%~dp0"
 REM Baixa a versao mais recente dos tres repositorios da Receita (GitHub), reconstroi o banco e os JARs.
 REM Requer internet, curl e tar (ja inclusos no Windows 10/11) e JDK 25 com JAVA_HOME.
+call ambiente.bat || exit /b 1
 set "ORG=ReceitaFederal"
 call :baixa regime-regular calculadora-rtc-regime-regular || exit /b 1
 call :baixa simples-nacional calculadora-rtc-simples-nacional || exit /b 1

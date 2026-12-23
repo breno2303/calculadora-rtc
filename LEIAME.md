@@ -64,12 +64,35 @@ Cada cálculo (Regime Geral e Simples) é gravado automaticamente; o sistema man
 A barra lateral mostra a versão dos dados oficiais em uso; com internet, a API compara com a versão remota e avisa se houver uma mais nova (atualize os repositórios e gere o aplicativo de novo). A versão também sai no PDF e nos JSONs.
 Para avisar sobre uma nova versão do próprio aplicativo, publique em um endereço https um JSON `{"versao":"0.2.0","url":"https://.../Instalador-CalculadoraRTC.exe"}` e informe o endereço em `urlVersao` de `config\atualizacao.json` (mantenha `versaoAtual` igual à AppVersion de `instalador.iss`). O aplicativo apenas avisa e oferece o link; a instalação é feita pelo usuário.
 
+### MEI (DAS e limite de receita)
+Aba "MEI", com tabelas em `config\mei.json` (editáveis, com status e fonte em cada valor):
+- **Calculadora do DAS-MEI:** informe a competência, a atividade (comércio/indústria, serviços ou ambos), o salário mínimo vigente e o percentual de INSS (5%, ou 12% para o MEI caminhoneiro). O sistema soma INSS, ICMS, ISS, CBS e IBS conforme o ano. Valores de 2027 e 2028: ICMS R$ 1,00, ISS R$ 5,00, CBS R$ 0,994 e IBS R$ 0,006; a tabela segue até 2033 (CBS R$ 1,00 e IBS R$ 2,00). Exemplo com salário mínimo de R$ 1.621,00: comércio R$ 83,05 e serviços R$ 87,05 em 2027. Os valores de 2027 em diante estão como **"a confirmar"** (Anexo XIII da Resolução CGSN 190/2026, conforme fontes secundárias); o texto da resolução ainda deve ser conferido.
+- **Controle do limite:** limite anual de R$ 81 mil (até 2026), R$ 110 mil (2027) e R$ 140 mil (a partir de 2028), pela LC 238/2026 (fontes indicam que a ampliação depende do cumprimento do art. 3º: confirme). Para quem abre o MEI no ano, o limite é proporcional aos meses de atividade (por exemplo, abertura em julho de 2027 dá R$ 55 mil). Informe a receita mensal e veja uso do limite, saldo, projeção do ano e a situação: dentro do limite, excesso de até 20% (excedente tributado e desenquadramento a partir de janeiro do ano seguinte) ou acima de 20% (desenquadramento retroativo). As regras de desenquadramento vêm de fontes secundárias: confirme na LC 123/2006 (art. 18-A).
+- O salário mínimo de 2027 ainda não está em `config\mei.json`: edite quando for publicado.
+- É uma conferência e um planejamento: a guia oficial é emitida no PGMEI/Portal do Empreendedor.
+
+### Qual é o meu caso? (enquadramento) e limites de MEI e pessoa física
+Aba "Qual é o meu caso?": o usuário responde quem é (empresa, MEI, pessoa física com atividade ou consumidora) e, para empresas, o regime (Simples, Simples com opção pelo regime regular, Lucro Presumido/Real). O sistema indica a aba certa ou informa que o caso está **fora do escopo**, com a base e um aviso para confirmar com o contador. As abas Regime Geral e Simples Nacional têm um link para esse assistente.
+- **MEI:** sem cálculo de CBS e IBS por item (a API oficial do Simples recusa CRT 4 e opSimpNac 2): o DAS é fixo. O assistente leva à aba **MEI**, que calcula o DAS e controla o limite de receita.
+- **Pessoa física consumidora:** fora do escopo (não apura tributo; o cashback ainda não é tratado pela calculadora oficial).
+- **Pessoa física com atividade:** pode ser contribuinte do regime regular; nesse caso use o Regime Geral, que não distingue pessoa física de jurídica. Os limites de receita que definem a condição de contribuinte **não** estão no sistema: confirme na LC 214.
+- O erro **VSN-019** (operação fora do escopo do Simples: MEI, regime regular ou regime normal puro) agora vem com orientação para o assistente.
+- Não há API própria para MEI ou pessoa física: seria uma interpretação própria da lei, e exigiria validação de um tributarista e testes oficiais. Se a Receita passar a calcular esses casos, a automação de atualização trará a novidade.
+
 ### Ajuda
 Aba "Ajuda": glossário (CBS, IBS, IS, NCM, NBS, CST, cClassTrib, alíquotas, Simples), significado dos estados e erros frequentes (REG-011, VSN-018/019) e botão para carregar o catálogo de erros da API. Os cabeçalhos da tabela de itens têm dicas ao passar o mouse.
 
 ### Verificação (casos de teste automáticos)
 Aba "Verificação": executa os casos de `config\casos-teste.json`, com resultados dos exemplos e dos testes oficiais dos repositórios (exemplo do Regime Geral, base unificada, regimes e erros do Simples) e de fórmulas locais (alíquotas efetivas nos tetos das faixas e as fixtures de CBS/IBS do Anexo I e II). Mostra passou/falhou com o valor obtido e o esperado. Rode após atualizar os repositórios ou o banco; novos casos podem ser acrescentados ao arquivo.
 
+
+
+## Ambiente de construção: JDK 25 e Go
+**O usuário final não precisa de nada disso:** o aplicativo instalado leva o Java embutido (jlink) e não usa Go (o `danfse.wasm` é gerado na construção). JDK e Go só são necessários na máquina que **constrói** o programa (`construir.bat`, `empacotar.bat`, `atualizar-local.bat`).
+- `ambiente.bat` (chamado automaticamente pelos três scripts): corrige o `JAVA_HOME` nesta janela (remove aspas e `\bin`, e se estiver inválido procura um JDK 25 em `ferramentas\jdk`, `Program Files\Java`, Eclipse Adoptium, Microsoft, Corretto e Zulu), confere se é o Java 25 e encontra o Go. Não altera o Windows.
+- `preparar-ambiente.bat` (rodar uma vez, como administrador): instala o JDK 25 e o Go a partir dos instaladores colocados em `ferramentas\` (`jdk-25*.msi` ou `.exe`, e `go*.windows-amd64.msi`) e define o `JAVA_HOME` para todo o computador, substituindo valores antigos ou errados. Abra um terminal novo depois.
+- Se o JDK for instalado por MSI, o script o coloca em `C:\Program Files\Java\jdk-25`. Os logs ficam em `%TEMP%\instalacao-jdk.log` e `instalacao-go.log`.
+- Licença: o aplicativo distribuído carrega um Java gerado a partir do seu JDK. Prefira um OpenJDK de licença livre para redistribuição (por exemplo, o Temurin, usado pelo CI oficial dos repositórios) e confira os termos do JDK que você usa; o JDK da Oracle tem termos próprios.
 
 ## Automação das atualizações
 O que **pode** ser automatizado (dados, build, testes, publicação) e o que **não deve** (decisão sobre alíquotas e normas):
@@ -94,6 +117,16 @@ O que **pode** ser automatizado (dados, build, testes, publicação) e o que **n
 4. A cada execução bem-sucedida o fluxo publica uma versão (Releases) com o instalador e o `versao.json`, e o aplicativo instalado passa a avisar o usuário. Se os casos de verificação falharem, nada é publicado.
 O passo a passo completo está em `GUIA-GITHUB.md`. Os fluxos não foram executados no GitHub ainda: confira o primeiro resultado em Actions e ajuste se algum passo falhar.
 
+## Versão instalada: botões de exemplo, requisitos e testes antes de distribuir
+- **Botões "Preencher exemplo":** existem só para testes internos. `config\recursos.json` (`botoesExemplo`) os liga; o `empacotar.bat` grava `false` na cópia instalada, e sem o arquivo eles ficam ocultos. Nada a remover manualmente antes de empacotar.
+- **Requisitos para instalar:** Windows 10 ou 11 de 64 bits; um navegador atual (Edge, Chrome ou Firefox) como padrão; memória livre de cerca de 2 GB (estimativa: duas aplicações Java rodam em paralelo) e espaço em disco para o instalador; permissão de administrador para o padrão (Program Files) ou escolha "somente para mim"; as portas locais 9000 a 9010 e as portas dinâmicas das APIs liberadas; a pasta temporária do Windows com permissão de gravar e executar arquivos. Não precisa de internet, Java, Go nem das APIs instaladas.
+- **Não há garantia de funcionar "sem exceções".** Riscos conhecidos: antivírus ou SmartScreen (instalador sem assinatura), políticas corporativas que bloqueiam executáveis ou servidores locais, computadores antigos (abertura de 30 a 90 s, estimativa), Windows em ARM (não testado), nome de usuário com acentos (não testado) e instalação por usuário sem permissão de gravar na pasta de logs.
+- **Teste de aceitação antes de entregar:** (1) o fluxo do GitHub verde, com o teste do aplicativo empacotado sem Java no PATH; (2) instalação no Windows Sandbox ou em máquina virtual limpa, sem Java nem Go, rodando todas as abas e a Verificação; (3) pelo menos um notebook antigo, uma máquina com antivírus corporativo e uma conta de usuário comum (sem administrador); (4) uma conta com acento no nome. Registre os resultados.
+- **XML e DANFSe:** o gerador de XML da API oficial **não gera NFS-e** (só valida); gera o grupo IBS/CBS de NF-e, NFC-e, CT-e, BP-e e NF3e. O DANFSe imprime o bloco de IBS/CBS lendo o XML de uma NFS-e **já emitida** (`infNFSe/IBSCBS`, calculado pelo ambiente nacional). Um XML de NFS-e criado aqui não teria validade jurídica.
+
+## Segurança e distribuição
+Veja `SEGURANCA.md`. Resumo: o aplicativo instalado leva Java, APIs, banco e DANFSe (WASM) embutidos (o usuário não precisa de Java, Go ou das APIs); confere a integridade dos arquivos a cada abertura e não sobe as APIs se algo foi alterado; as APIs escutam só em 127.0.0.1; o servidor local recusa Host/Origin externos; o instalador vai para Program Files (administrador) por padrão e publica o SHA-256; o fluxo do GitHub só publica depois da sua aprovação (ambiente `publicacao`) e testa o aplicativo empacotado sem Java no PATH. `empacotar.bat` para com erro se faltar o `danfse.wasm` (use `SEM_DANFSE=1` para dispensar).
+
 ## Instalador, assinatura e distribuição (Windows)
 - `empacotar.bat`: compila o launcher, cria o Java embutido (jlink), gera `dist\app\CalculadoraRTC\CalculadoraRTC.exe` (jpackage, com ícone) e, com o Inno Setup 6 instalado, `dist\Instalador-CalculadoraRTC.exe` (instalação por usuário, sem administrador). Se faltar módulo Java em execução, use `set MODULOS=ALL-MODULE-PATH` antes.
 - O aplicativo instalado mostra uma pequena janela com "Abrir no navegador" e "Encerrar" (fechar no X só minimiza).
@@ -103,4 +136,5 @@ O passo a passo completo está em `GUIA-GITHUB.md`. Os fluxos não foram executa
 ## Limitações conhecidas
 - Não testado ainda com notas reais nem em Windows no aplicativo empacotado; rode a aba Verificação e confira lotes com casos conhecidos.
 - Comparador e lote mostram imposto bruto (sem créditos de compras).
+- Fora do escopo: cálculo por item de nota para o MEI e pessoa física consumidora (veja "Qual é o meu caso?").
 - Faltam: modo "assistido" do Simples, instalação automática de atualizações e cobertura das tabelas de repartição CBS/IBS dos Anexos III a V.

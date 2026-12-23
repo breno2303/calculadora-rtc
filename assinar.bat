@@ -1,7 +1,7 @@
 @echo off
 setlocal
 REM Uso: assinar.bat app | setup
-REM Requer o Windows SDK (signtool) no PATH e um certificado de assinatura de código (.pfx).
+REM Requer o Windows SDK (signtool) no PATH e um certificado de assinatura de codigo (.pfx).
 REM Defina antes: set CERT_PFX=C:\caminho\certificado.pfx   e   set CERT_SENHA=senha
 if "%CERT_PFX%"=="" (echo Defina CERT_PFX e CERT_SENHA para assinar. & exit /b 1)
 set "TS=http://timestamp.digicert.com"

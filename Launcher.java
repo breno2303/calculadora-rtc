@@ -3,6 +3,7 @@ import java.io.*;
 import java.net.*;
 import java.net.http.*;
 import java.nio.file.*;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.*;
 
@@ -13,8 +14,11 @@ public class Launcher {
     static Path raiz, logs;
     static volatile String status = "Iniciando serviços…";
     static volatile String atualizacao = "{\"nova\":false}";
+    static volatile String integridade = "{\"ok\":true,\"verificado\":false}";
+    static final boolean SEM_JANELA = System.getenv("CALCRTC_HEADLESS") != null;
 
     public static void main(String[] a) throws Exception {
+        if (a.length >= 2 && a[0].equals("gerar-integridade")) { gerarIntegridade(Path.of(a[1]).toAbsolutePath()); return; }
         raiz = Path.of(System.getProperty("app.home", "")).toAbsolutePath();
         logs = Path.of(System.getProperty("user.home"), ".calculadora-rtc", "logs");
         Files.createDirectories(logs);
@@ -27,20 +31,34 @@ public class Launcher {
         }
         if (srv == null) { System.err.println("Nenhuma porta livre entre 9000 e 9010."); return; }
 
+        String problemas = verificaIntegridade();
+        if (!problemas.isEmpty()) {
+            integridade = "{\"ok\":false,\"verificado\":true,\"detalhe\":\"" + problemas.replace("\\", "/").replace("\"", "'") + "\"}";
+            status = "Arquivos modificados ou corrompidos: reinstale o aplicativo.";
+            System.out.println("[INTEGRIDADE] " + problemas);
+        }
+        boolean integro = problemas.isEmpty();
         String javaBin = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        int pr = subir("Regime Geral", "bin/api-regime-geral.jar", javaBin);
-        int ps = subir("Simples Nacional", "bin/api-simples-nacional.jar", javaBin);
+        int pr = integro ? subir("Regime Geral", "bin/api-regime-geral.jar", javaBin) : 0;
+        int ps = integro ? subir("Simples Nacional", "bin/api-simples-nacional.jar", javaBin) : 0;
         if (pr > 0) rotas.put("/api/regime/", "http://127.0.0.1:" + pr + "/api/");
         if (ps > 0) rotas.put("/api/simples/", "http://127.0.0.1:" + ps + "/api/");
         String exe = System.getProperty("os.name").toLowerCase().contains("win") ? "bin/danfse-service.exe" : "bin/danfse-service";
-        int pd = subir("DANFSe", exe, null);
+        int pd = integro ? subir("DANFSe", exe, null) : 0;
         if (pd > 0) rotas.put("/api/danfse", "http://127.0.0.1:" + pd + "/api/danfse");
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> filhos.forEach(Process::destroyForcibly)));
         final int porta0 = porta;
         srv.createContext("/", ex -> {
             String p = ex.getRequestURI().getPath();
+            String host = ex.getRequestHeaders().getFirst("Host"), origem = ex.getRequestHeaders().getFirst("Origin");
+            if (host == null || !host.matches("(localhost|127\\.0\\.0\\.1):\\d+") || (origem != null && !origem.matches("http://(localhost|127\\.0\\.0\\.1):\\d+"))) { json(ex, 403, "{}"); return; }  // bloqueia DNS rebinding e sites externos
             ex.getResponseHeaders().add("X-Calculadora-RTC", "1");
+            ex.getResponseHeaders().add("X-Content-Type-Options", "nosniff");
+            ex.getResponseHeaders().add("X-Frame-Options", "DENY");
+            ex.getResponseHeaders().add("Referrer-Policy", "no-referrer");
+            ex.getResponseHeaders().add("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self'");
+            if (p.equals("/integridade")) { json(ex, 200, integridade); return; }
             for (var r : rotas.entrySet())
                 if (p.startsWith(r.getKey())) { proxy(http, ex, r.getKey().endsWith("/") ? r.getValue() + p.substring(r.getKey().length()) : r.getValue()); return; }
             if (p.equals("/atualizacao")) { json(ex, 200, atualizacao); return; }
@@ -74,6 +92,8 @@ public class Launcher {
         var pb = new ProcessBuilder(cmd).directory(raiz.toFile()).redirectErrorStream(true)
             .redirectOutput(logs.resolve(nome.replace(' ', '-').toLowerCase() + ".log").toFile());
         pb.environment().put("SERVER_PORT", String.valueOf(porta));
+        pb.environment().put("SERVER_ADDRESS", "127.0.0.1");
+        pb.environment().put("MANAGEMENT_SERVER_ADDRESS", "127.0.0.1");
         pb.environment().put("MANAGEMENT_SERVER_PORT", String.valueOf(livre()));
         filhos.add(pb.start());
         System.out.println("[ok] " + nome + " na porta " + porta);
@@ -97,12 +117,13 @@ public class Launcher {
 
     static void abrir(int p) {
         String url = "http://localhost:" + p;
+        if (SEM_JANELA) { System.out.println("Abra no navegador: " + url); return; }
         try { if (java.awt.Desktop.isDesktopSupported()) { java.awt.Desktop.getDesktop().browse(URI.create(url)); return; } } catch (Exception e) { }
         System.out.println("Abra no navegador: " + url);
     }
 
     static void janela(int porta) throws Exception {
-        if (java.awt.GraphicsEnvironment.isHeadless()) return;
+        if (SEM_JANELA || java.awt.GraphicsEnvironment.isHeadless()) return;
         javax.swing.SwingUtilities.invokeLater(() -> {
             var f = new javax.swing.JFrame("Calculadora da Reforma Tributária");
             var lbl = new javax.swing.JLabel(status);
@@ -119,6 +140,45 @@ public class Launcher {
             f.pack(); f.setLocationByPlatform(true); f.setVisible(true);
             new javax.swing.Timer(1000, e -> lbl.setText(status)).start();
         });
+    }
+
+    /** Integridade: integridade.sha256 lista o SHA-256 de bin\\, web\\ e launcher.jar, gerado no empacotamento. Detecta corrupção e adulteração simples. */
+    static List<Path> protegidos(Path r) throws IOException {
+        List<Path> l = new ArrayList<>();
+        for (String s : new String[]{"bin", "web", "launcher.jar"}) {
+            Path q = r.resolve(s);
+            if (Files.isDirectory(q)) { try (var w = Files.walk(q)) { w.filter(Files::isRegularFile).forEach(l::add); } }
+            else if (Files.isRegularFile(q)) l.add(q);
+        }
+        l.sort(Comparator.comparing(Path::toString)); return l;
+    }
+    static String sha256(Path f) throws Exception {
+        var md = MessageDigest.getInstance("SHA-256");
+        try (var in = Files.newInputStream(f)) { byte[] b = new byte[1 << 16]; int n; while ((n = in.read(b)) > 0) md.update(b, 0, n); }
+        return HexFormat.of().formatHex(md.digest());
+    }
+    static void gerarIntegridade(Path r) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        for (Path f : protegidos(r)) sb.append(sha256(f)).append("  ").append(r.relativize(f).toString().replace('\\', '/')).append('\n');
+        Files.writeString(r.resolve("integridade.sha256"), sb.toString());
+        System.out.println("integridade.sha256 gerado com " + sb.toString().lines().count() + " arquivos.");
+    }
+    static String verificaIntegridade() {
+        try {
+            Path m = raiz.resolve("integridade.sha256");
+            if (!Files.exists(m)) return "";                       // modo de desenvolvimento: sem manifesto
+            Map<String, String> esperado = new HashMap<>();
+            for (String l : Files.readAllLines(m)) { int i = l.indexOf("  "); if (i > 0) esperado.put(l.substring(i + 2), l.substring(0, i)); }
+            List<String> ruins = new ArrayList<>(); Set<String> vistos = new HashSet<>();
+            for (Path f : protegidos(raiz)) {
+                String rel = raiz.relativize(f).toString().replace('\\', '/'); vistos.add(rel);
+                String h = esperado.get(rel);
+                if (h == null) ruins.add("arquivo inesperado: " + rel); else if (!h.equals(sha256(f))) ruins.add("arquivo modificado: " + rel);
+            }
+            for (String rel : esperado.keySet()) if (!vistos.contains(rel)) ruins.add("arquivo ausente: " + rel);
+            if (ruins.isEmpty()) integridade = "{\"ok\":true,\"verificado\":true}";
+            return String.join("; ", ruins);
+        } catch (Exception e) { return "falha ao verificar a integridade: " + e.getMessage(); }
     }
 
     static void json(HttpExchange ex, int code, String corpo) throws IOException {

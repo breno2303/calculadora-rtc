@@ -1,0 +1,102 @@
+{
+ "instrucoes": "Valores do MEI. Edite quando a legislação mudar (por exemplo, o salário mínimo de 2027 ou novos limites) e reabra o aplicativo. status: oficial | a_confirmar | exemplo.",
+ "atualizadoEm": "2026-12-16",
+ "salarioMinimo": {
+  "2026": 1621.0
+ },
+ "inssPercentualPadrao": 5,
+ "inssPercentualCaminhoneiro": 12,
+ "toleranciaExcesso": 20,
+ "limites": [
+  {
+   "ano": 2018,
+   "valor": 81000,
+   "status": "oficial",
+   "fonte": "LC 123/2006, art. 18-A (valor vigente até 2026)"
+  },
+  {
+   "ano": 2027,
+   "valor": 110000,
+   "status": "oficial",
+   "fonte": "LC 238/2026, art. 2º (Planalto). Fontes indicam que a ampliação depende do cumprimento do art. 3º: confirme."
+  },
+  {
+   "ano": 2028,
+   "valor": 140000,
+   "status": "oficial",
+   "fonte": "LC 238/2026 (a partir de 1º/1/2028). Confirme a condição do art. 3º."
+  }
+ ],
+ "parcelasFixas": [
+  {
+   "de": 2000,
+   "ate": 2026,
+   "icms": 1.0,
+   "iss": 5.0,
+   "cbs": 0,
+   "ibs": 0,
+   "status": "oficial",
+   "fonte": "LC 123/2006, art. 18-A (ICMS R$ 1,00 e ISS R$ 5,00)"
+  },
+  {
+   "de": 2027,
+   "ate": 2028,
+   "icms": 1.0,
+   "iss": 5.0,
+   "cbs": 0.994,
+   "ibs": 0.006,
+   "status": "a_confirmar",
+   "fonte": "Anexo XIII da Resolução CGSN 190/2026, conforme várias fontes secundárias. Confirme no texto da resolução."
+  },
+  {
+   "de": 2029,
+   "ate": 2029,
+   "icms": 0.9,
+   "iss": 4.5,
+   "cbs": 1.0,
+   "ibs": 0.2,
+   "status": "a_confirmar",
+   "fonte": "Anexo XIII da Resolução CGSN 190/2026, conforme fontes secundárias."
+  },
+  {
+   "de": 2030,
+   "ate": 2030,
+   "icms": 0.8,
+   "iss": 4.0,
+   "cbs": 1.0,
+   "ibs": 0.4,
+   "status": "a_confirmar",
+   "fonte": "Anexo XIII da Resolução CGSN 190/2026, conforme fontes secundárias."
+  },
+  {
+   "de": 2031,
+   "ate": 2031,
+   "icms": 0.7,
+   "iss": 3.5,
+   "cbs": 1.0,
+   "ibs": 0.6,
+   "status": "a_confirmar",
+   "fonte": "Anexo XIII da Resolução CGSN 190/2026, conforme fontes secundárias."
+  },
+  {
+   "de": 2032,
+   "ate": 2032,
+   "icms": 0.6,
+   "iss": 3.0,
+   "cbs": 1.0,
+   "ibs": 0.8,
+   "status": "a_confirmar",
+   "fonte": "Anexo XIII da Resolução CGSN 190/2026, conforme fontes secundárias."
+  },
+  {
+   "de": 2033,
+   "ate": 2999,
+   "icms": 0,
+   "iss": 0,
+   "cbs": 1.0,
+   "ibs": 2.0,
+   "status": "a_confirmar",
+   "fonte": "Anexo XIII da Resolução CGSN 190/2026, conforme fontes secundárias (ICMS e ISS extintos em 2033)."
+  }
+ ]
+}

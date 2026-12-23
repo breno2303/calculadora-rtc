@@ -1,0 +1,4 @@
+{
+ "instrucoes": "botoesExemplo: mostra os botões 'Preencher exemplo' (uso interno e testes). O empacotar.bat grava false na versão instalada. Sem este arquivo, os botões ficam ocultos.",
+ "botoesExemplo": true
+}
