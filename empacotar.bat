@@ -19,14 +19,27 @@ javac -encoding UTF-8 -d dist\classes Launcher.java || exit /b 1
 jar --create --file dist\input\launcher.jar --main-class Launcher -C dist\classes . || exit /b 1
 
 echo == Criando o Java embutido ==
-if "%MODULOS%"=="" set "MODULOS=java.base,java.logging,java.xml,java.naming,java.desktop,java.management,java.security.jgss,java.instrument,java.sql,java.net.http,java.prefs,jdk.unsupported"
+if not "%MODULOS%"=="" goto modulos_ok
+REM Modulos do Java embutido: lista ampla (Spring Boot, SQLite, interface do launcher) filtrada pelo que existe neste JDK,
+REM mais tudo o que o launcher exige segundo o jdeps (ex.: jdk.httpserver, sem o qual o programa nao abre: "Failed to launch JVM").
+"%JAVA_HOME%\bin\java.exe" --list-modules > dist\modulos-disponiveis.txt
+set "MODULOS=java.base"
+for %%M in (java.logging java.xml java.naming java.desktop java.management java.security.jgss java.security.sasl java.instrument java.sql java.net.http java.prefs java.compiler java.rmi java.scripting jdk.httpserver jdk.unsupported jdk.management jdk.management.agent jdk.net jdk.zipfs jdk.naming.dns jdk.jfr jdk.localedata) do findstr /b /c:"%%M@" dist\modulos-disponiveis.txt >nul && call set "MODULOS=%%MODULOS%%,%%M"
+for /f "delims=" %%M in ('jdeps --print-module-deps --ignore-missing-deps dist\input\launcher.jar 2^>nul') do set "MODULOS=%MODULOS%,%%M"
+:modulos_ok
+echo Modulos do Java embutido: %MODULOS%
 jlink --add-modules %MODULOS% --strip-debug --no-header-files --no-man-pages --compress zip-6 --output dist\runtime || exit /b 1
 
 echo == Gerando o aplicativo ==
 set "ICONE="
+set "CONSOLE="
+if defined DEBUG_CONSOLE set "CONSOLE=--win-console"
 if exist recursos\icone.ico set "ICONE=--icon recursos\icone.ico"
-jpackage --type app-image --name CalculadoraRTC --input dist\input --main-jar launcher.jar --main-class Launcher --runtime-image dist\runtime --dest dist\app --java-options "-Dapp.home=$APPDIR" %ICONE% || exit /b 1
+jpackage --type app-image --name CalculadoraRTC --input dist\input --main-jar launcher.jar --main-class Launcher --runtime-image dist\runtime --dest dist\app --java-options "-Dapp.home=$APPDIR" %ICONE% %CONSOLE% || exit /b 1
 
+REM Ferramenta de suporte: o usuario pode rodar diagnostico.bat e enviar o relatorio
+copy /y diagnostico.bat "dist\app\CalculadoraRTC\" >nul
+copy /y diagnostico.ps1 "dist\app\CalculadoraRTC\" >nul
 REM Recursos copiados depois do jpackage para nao entrarem no classpath
 set "APP=dist\app\CalculadoraRTC\app"
 xcopy /e /i /y bin "%APP%\bin" >nul

@@ -23,6 +23,7 @@ Source: "dist\app\CalculadoraRTC\*"; DestDir: "{app}"; Flags: recursesubdirs ign
 
 [Icons]
 Name: "{group}\Calculadora RTC"; Filename: "{app}\CalculadoraRTC.exe"
+Name: "{group}\Diagnostico (suporte)"; Filename: "{app}\diagnostico.bat"
 Name: "{autodesktop}\Calculadora RTC"; Filename: "{app}\CalculadoraRTC.exe"; Tasks: icone
 
 [Run]

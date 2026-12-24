@@ -10,6 +10,8 @@ import java.util.*;
 /** Sobe as APIs, serve o front-end e faz proxy. Uso: java Launcher.java  (ou o .exe gerado pelo jpackage). */
 public class Launcher {
     static final List<Process> filhos = new ArrayList<>();
+    static final Map<String, Process> nomeados = new LinkedHashMap<>();
+    static final Map<String, Path> logsFilhos = new HashMap<>();
     static final Map<String, String> rotas = new LinkedHashMap<>();
     static Path raiz, logs;
     static volatile String status = "Iniciando serviços…";
@@ -17,7 +19,26 @@ public class Launcher {
     static volatile String integridade = "{\"ok\":true,\"verificado\":false}";
     static final boolean SEM_JANELA = System.getenv("CALCRTC_HEADLESS") != null;
 
-    public static void main(String[] a) throws Exception {
+    public static void main(String[] a) {
+        try {
+            if (a.length >= 2 && a[0].equals("gerar-integridade")) { principal(a); return; }
+            Path dir = Path.of(System.getProperty("user.home"), ".calculadora-rtc", "logs");
+            Files.createDirectories(dir);
+            var ps = new PrintStream(new FileOutputStream(dir.resolve("launcher.log").toFile(), true), true, "UTF-8");
+            System.setOut(ps); System.setErr(ps);                       // o aplicativo instalado nao tem console: registra tudo em arquivo
+            System.out.println("=== " + java.time.LocalDateTime.now() + " | Java " + System.getProperty("java.version") + " | " + System.getProperty("os.name") + " " + System.getProperty("os.arch"));
+        } catch (Exception e) { /* segue sem arquivo de registro */ }
+        try { principal(a); }
+        catch (Throwable t) {
+            t.printStackTrace();
+            String msg = "Nao foi possivel iniciar a Calculadora da Reforma Tributaria.\n" + t + "\nVeja o arquivo launcher.log em " + Path.of(System.getProperty("user.home"), ".calculadora-rtc", "logs");
+            System.out.println(msg);
+            if (!SEM_JANELA && !java.awt.GraphicsEnvironment.isHeadless()) { try { javax.swing.JOptionPane.showMessageDialog(null, msg, "Calculadora RTC", javax.swing.JOptionPane.ERROR_MESSAGE); } catch (Throwable ignorada) { } }
+            System.exit(1);
+        }
+    }
+
+    static void principal(String[] a) throws Exception {
         if (a.length >= 2 && a[0].equals("gerar-integridade")) { gerarIntegridade(Path.of(a[1]).toAbsolutePath()); return; }
         raiz = Path.of(System.getProperty("app.home", "")).toAbsolutePath();
         logs = Path.of(System.getProperty("user.home"), ".calculadora-rtc", "logs");
@@ -59,6 +80,7 @@ public class Launcher {
             ex.getResponseHeaders().add("Referrer-Policy", "no-referrer");
             ex.getResponseHeaders().add("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self'");
             if (p.equals("/integridade")) { json(ex, 200, integridade); return; }
+            if (p.equals("/saude")) { json(ex, 200, saude()); return; }
             for (var r : rotas.entrySet())
                 if (p.startsWith(r.getKey())) { proxy(http, ex, r.getKey().endsWith("/") ? r.getValue() + p.substring(r.getKey().length()) : r.getValue()); return; }
             if (p.equals("/atualizacao")) { json(ex, 200, atualizacao); return; }
@@ -95,7 +117,8 @@ public class Launcher {
         pb.environment().put("SERVER_ADDRESS", "127.0.0.1");
         pb.environment().put("MANAGEMENT_SERVER_ADDRESS", "127.0.0.1");
         pb.environment().put("MANAGEMENT_SERVER_PORT", String.valueOf(livre()));
-        filhos.add(pb.start());
+        Process proc = pb.start();
+        filhos.add(proc); nomeados.put(nome, proc); logsFilhos.put(nome, logs.resolve(nome.replace(' ', '-').toLowerCase() + ".log"));
         System.out.println("[ok] " + nome + " na porta " + porta);
         return porta;
     }
@@ -179,6 +202,31 @@ public class Launcher {
             if (ruins.isEmpty()) integridade = "{\"ok\":true,\"verificado\":true}";
             return String.join("; ", ruins);
         } catch (Exception e) { return "falha ao verificar a integridade: " + e.getMessage(); }
+    }
+
+    static String js(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) { if (c == '\\' || c == '"') b.append('\\').append(c); else if (c == '\n' || c == '\r' || c == '\t') b.append(' '); else if (c >= 32) b.append(c); }
+        return b.toString();
+    }
+    static String final8(Path f) {
+        try (var r = new RandomAccessFile(f.toFile(), "r")) {
+            long n = Math.min(r.length(), 4000); r.seek(r.length() - n); byte[] b = new byte[(int) n]; r.readFully(b);
+            String[] ls = new String(b, "UTF-8").split("\\R"); return String.join(" | ", Arrays.copyOfRange(ls, Math.max(0, ls.length - 8), ls.length));
+        } catch (Exception e) { return ""; }
+    }
+    /** Estado dos processos filhos: permite mostrar na tela por que uma API nao subiu. */
+    static String saude() {
+        StringBuilder sb = new StringBuilder("{\"filhos\":[");
+        boolean primeiro = true;
+        for (var e : nomeados.entrySet()) {
+            Process p = e.getValue(); boolean vivo = p.isAlive();
+            if (!primeiro) sb.append(','); primeiro = false;
+            sb.append("{\"nome\":\"").append(js(e.getKey())).append("\",\"vivo\":").append(vivo);
+            if (!vivo) sb.append(",\"codigo\":").append(p.exitValue()).append(",\"ultimasLinhas\":\"").append(js(final8(logsFilhos.get(e.getKey())))).append('"');
+            sb.append('}');
+        }
+        return sb.append("],\"logs\":\"").append(js(logs.toString())).append("\"}").toString();
     }
 
     static void json(HttpExchange ex, int code, String corpo) throws IOException {
