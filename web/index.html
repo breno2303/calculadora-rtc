@@ -200,16 +200,18 @@ async function valida(tr,dsel){const t=tr.querySelector('.t').value,c=tr.querySe
  if((await r.json()).valido===false){cc.classList.add('val-in');cc.title=`Este ${t.toUpperCase()} não é aplicável a esta classificação (cClassTrib).`}}catch{}}
 function prep(tr,dsel){const t=tr.querySelector('.t');ac(tr.querySelector('.c'),()=>t.value,dsel);ac(tr.querySelector('.cc'),'cc',dsel);if(tr.querySelector('.at'))ac(tr.querySelector('.at'),'ativ');
  const v=()=>valida(tr,dsel);['.c','.cc'].forEach(q=>tr.querySelector(q).addEventListener('change',v));t.addEventListener('change',v);return tr}
-const ufsP=(async()=>{for(let i=0;i<120;i++){const l=await get(`${D}/ufs`);if(l.length){$('#rg-uf').innerHTML='<option value=""></option>'+l.map(u=>`<option value="${esc(u.sigla)}">${esc(u.sigla)} — ${esc(u.nome)}</option>`).join('');return l}await dorme(1500)}return[]})();
+let FALHA='';
+async function falhaFilhos(){try{const j=await(await fetch('/saude')).json();const m=(j.filhos||[]).filter(f=>f.vivo===false).map(f=>`${f.nome} encerrou (código ${f.codigo}). Últimas linhas do log: ${f.ultimasLinhas||'sem registro'}`);return m.length?m.join(' ; ')+` | Logs em ${j.logs}`:''}catch{return ''}}
+const ufsP=(async()=>{for(let i=0;i<120;i++){if(i%4===3&&!FALHA){FALHA=await falhaFilhos()}if(FALHA)break;const l=await get(`${D}/ufs`);if(l.length){$('#rg-uf').innerHTML='<option value=""></option>'+l.map(u=>`<option value="${esc(u.sigla)}">${esc(u.sigla)} — ${esc(u.nome)}</option>`).join('');return l}await dorme(1500)}return[]})();
 const setSt=(t,ok)=>{$('#st').textContent=t;$('#st').className='st'+(ok?' ok':'')};
 const sobe=async u=>{try{return(await fetch(u)).ok}catch{return false}};
 async function versaoDados(){const v=await get('/api/regime/versao/status');if(!v||!v.versaoDbLocal)return;
  VERS=`v${v.versaoDbLocal}${v.dataDbLocal?' ('+v.dataDbLocal+')':''}`;const velho=v.versaoDbRemota&&v.dbAtualizada===false,e=$('#ver');
  e.textContent='Dados oficiais '+VERS+(velho?'. Há versão mais nova: atualize os repositórios e gere o aplicativo de novo.':'');e.className=velho?'warn':'';e.title='Aplicação '+(v.versaoAplicacaoLocal||'')+(v.versaoDbRemota?' · versão remota dos dados: '+v.versaoDbRemota:'')}
 async function iniciaServicos(){const au=`/api/simples/calculadora/simples-nacional/atividades?data=${hoje}&tpDoc=91`;
- const simples=(async()=>{for(let i=0;i<120;i++){if(await sobe(au))return true;await dorme(1500)}return false})();
+ const simples=(async()=>{for(let i=0;i<120;i++){if(FALHA)break;if(await sobe(au))return true;await dorme(1500)}return false})();
  const [uf,sn]=await Promise.all([ufsP,simples]);
- if(!uf.length||!sn)return setSt('Serviços indisponíveis. Feche e abra o aplicativo novamente. Logs em %USERPROFILE%\\.calculadora-rtc\\logs.',false);
+ if(!uf.length||!sn){if(FALHA){const e=$('#ver');e.textContent=FALHA;e.className='warn';return setSt('Um serviço interno não iniciou. Rode o Diagnóstico (menu Iniciar) e envie o relatório.',false)}return setSt('Serviços indisponíveis. Feche e abra o aplicativo novamente. Logs em %USERPROFILE%\\.calculadora-rtc\\logs.',false)}
  setSt('Serviços prontos',true);$$('#rg-go,#sn-go,#lt-go,#cmp-go,#bc-go,#vf-go').forEach(b=>b.disabled=false);cargaAtiv();lista('cc',$('#rg-data').value||hoje,()=>{});versaoDados();atualizaInfo();PRONTO=true;aliqOficial()}
 $('#rg-uf').onchange=async()=>{let l=await get(`${D}/ufs/municipios?siglaUf=${$('#rg-uf').value}`);if(!Array.isArray(l))l=[];$('#rg-mdl').innerHTML=l.map(x=>`<option value="${x.codigo}" label="${esc(x.nome)}"></option>`).join('')};
 function lerXml(txt){const d=new DOMParser().parseFromString(txt,'application/xml');if(d.querySelector('parsererror'))throw new Error('Arquivo XML inválido.');
@@ -423,7 +425,8 @@ $('#vf-go').onclick=async()=>{const o=$('#vf-out'),bt=$('#vf-go');bt.disabled=tr
  const L=[];let ok=0,n=0;const reg=(nome,fonte,falhas)=>{n++;if(!falhas.length)ok++;L.push(`<tr><td>${falhas.length?'<span class="bad-t">✗ Falhou</span>':'<span class="ok-t">✓ Passou</span>'}<td>${esc(nome)}<td class="note">${esc(fonte)}<td>${falhas.map(esc).join('<br>')}</tr>`);$('#vf-prog').textContent=`${n}/${J.casos.length+J.locais.length}…`};
  for(const c of J.casos){let r;try{const x=await fetch(c.url,{method:'POST',headers:HJ,body:JSON.stringify(c.corpo)}),t=await x.text();let b;try{b=JSON.parse(t)}catch{b=t}r={status:x.status,body:b}}catch{r={status:0,body:null}}
   const f=[];if(c.status&&r.status!==c.status)f.push(`HTTP ${r.status} (esperado ${c.status})`);(c.esperado||[]).forEach(e=>{const v=pth(r.body,e.caminho);if(!igual(v,e.igual))f.push(`${e.caminho}: obtido ${v}, esperado ${e.igual}`)});reg(c.nome,c.fonte,f)}
- for(const c of J.locais){const e=efetivaSN(c.anexo,c.rbt12),f=[];
+ for(const c of J.locais){const f=[];let e=null;try{e=efetivaSN(c.anexo,c.rbt12)}catch{}
+  if(!c.mei&&c.efetiva===undefined&&c.pCBS===undefined){reg(c.nome,c.fonte,['tipo de caso desconhecido: atualize os arquivos do projeto (index.html e casos-teste.json devem ser da mesma versão)']);continue}
   if(c.mei==='das'){const d=MEI.cfg&&dasMeiF(MEI.cfg,c.ano,c.atividade,c.sm,c.pct);if(!d||Math.abs(d.total-c.total)>0.005)f.push(`obtido ${d?d.total.toFixed(3):'—'}, esperado ${c.total}`)}
   else if(c.mei==='limite'){const l=MEI.cfg&&limiteMeiF(MEI.cfg,c.ano,c.inicio);if(!l||Math.abs(l.limite-c.limite)>0.005)f.push(`obtido ${l?l.limite:'—'}, esperado ${c.limite}`)}
   else if(c.mei==='classe'){const l=MEI.cfg&&limiteMeiF(MEI.cfg,c.ano,c.inicio),k=l&&classeMeiF(MEI.cfg,c.receita,l.limite);if(k!==c.classe)f.push(`obtido ${k}, esperado ${c.classe}`)}
