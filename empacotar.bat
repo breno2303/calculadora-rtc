@@ -18,61 +18,18 @@ echo == Compilando o launcher ==
 javac -encoding UTF-8 -d dist\classes Launcher.java || exit /b 1
 jar --create --file dist\input\launcher.jar --main-class Launcher -C dist\classes . || exit /b 1
 
-
 echo == Criando o Java embutido ==
-
-setlocal EnableDelayedExpansion
-
 if not "%MODULOS%"=="" goto modulos_ok
-
-REM Lista de modulos disponiveis no JDK
+REM ATENCAO: a variavel do FOR nao pode ser a letra M (colide com a variavel MODULOS); por isso %%Q.
+REM Modulos do Java embutido: lista ampla (Spring Boot, SQLite, interface do launcher) filtrada pelo que existe neste JDK,
+REM mais tudo o que o launcher exige segundo o jdeps (ex.: jdk.httpserver, sem o qual o programa nao abre: "Failed to launch JVM").
 "%JAVA_HOME%\bin\java.exe" --list-modules > dist\modulos-disponiveis.txt
-
-REM Modulos obrigatorios para o funcionamento do aplicativo
-set "MODULOS=java.base,jdk.httpserver"
-
-REM Adiciona os modulos disponiveis no JDK
-for %%M in (
-    java.logging
-    java.xml
-    java.naming
-    java.desktop
-    java.management
-    java.security.jgss
-    java.security.sasl
-    java.instrument
-    java.sql
-    java.net.http
-    java.prefs
-    java.compiler
-    java.rmi
-    java.scripting
-    jdk.unsupported
-    jdk.management
-    jdk.management.agent
-    jdk.net
-    jdk.zipfs
-    jdk.naming.dns
-    jdk.jfr
-    jdk.localedata
-) do (
-    findstr /b /c:"%%M@" dist\modulos-disponiveis.txt >nul
-    if !errorlevel! equ 0 (
-        set "MODULOS=!MODULOS!,%%M"
-    )
-)
-
-REM Adiciona as dependencias identificadas pelo jdeps
-for /f "delims=" %%M in ('jdeps --print-module-deps --ignore-missing-deps dist\input\launcher.jar 2^>nul') do (
-    set "MODULOS=!MODULOS!,%%M"
-)
-
+set "MODULOS=java.base"
+for %%Q in (java.logging java.xml java.naming java.desktop java.management java.security.jgss java.security.sasl java.instrument java.sql java.net.http java.prefs java.compiler java.rmi java.scripting jdk.httpserver jdk.unsupported jdk.management jdk.management.agent jdk.net jdk.zipfs jdk.naming.dns jdk.jfr jdk.localedata) do findstr /b /c:"%%Q@" dist\modulos-disponiveis.txt >nul && call set "MODULOS=%%MODULOS%%,%%Q"
+for /f "delims=" %%Q in ('jdeps --print-module-deps --ignore-missing-deps dist\input\launcher.jar 2^>nul') do set "MODULOS=%MODULOS%,%%Q"
 :modulos_ok
-echo Modulos do Java embutido: !MODULOS!
-
-jlink --add-modules !MODULOS! --strip-debug --no-header-files --no-man-pages --compress zip-6 --output dist\runtime || exit /b 1
-
-endlocal
+echo Modulos do Java embutido: %MODULOS%
+jlink --add-modules %MODULOS% --strip-debug --no-header-files --no-man-pages --compress zip-6 --output dist\runtime || exit /b 1
 
 echo == Gerando o aplicativo ==
 set "ICONE="
