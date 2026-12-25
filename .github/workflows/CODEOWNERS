@@ -1,0 +1,6 @@
+#Com a regra de branch "Require review from Code Owners",
+# mudancas nestes caminhos so entram com a sua aprovacao.
+*            @breno2303
+/.github/    @breno2303
+/config/     @breno2303
+/Launcher.java @breno2303

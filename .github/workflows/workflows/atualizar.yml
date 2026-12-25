@@ -1,0 +1,129 @@
+# Reconstrói o aplicativo com as versões mais recentes dos repositórios da Receita, testa (inclusive o aplicativo
+# empacotado, sem Java nem Go no PATH) e, SÓ DEPOIS DA SUA APROVAÇÃO no ambiente "publicacao", publica o instalador.
+name: Atualizar dados e gerar instalador
+on:
+  schedule:
+    - cron: '0 9 * * 1'   # toda segunda-feira, 09:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  construir:
+    runs-on: windows-latest
+    env:
+      HAS_CERT: ${{ secrets.CERT_PFX_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      # Para fixar uma versão revisada de cada repositório da Receita, crie as variáveis REF_REGIME, REF_SIMPLES e REF_DANFSE
+      # (Settings > Secrets and variables > Actions > Variables) com o hash do commit. Sem variável, usa a main.
+      - uses: actions/checkout@v4
+        with: { repository: ReceitaFederal/calculadora-rtc-regime-regular, path: regime-regular, ref: "${{ vars.REF_REGIME || 'main' }}" }
+      - uses: actions/checkout@v4
+        with: { repository: ReceitaFederal/calculadora-rtc-simples-nacional, path: simples-nacional, ref: "${{ vars.REF_SIMPLES || 'main' }}" }
+      - uses: actions/checkout@v4
+        with: { repository: ReceitaFederal/calculadora-rtc-gerador-danfse, path: danfse, ref: "${{ vars.REF_DANFSE || 'main' }}" }
+      - uses: actions/setup-java@v5
+        with: { java-version: '25', distribution: temurin }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: danfse/go.mod, cache: false }
+      - name: Definir versão e registrar a procedência dos componentes
+        shell: pwsh
+        run: |
+          $v = "0.1.${{ github.run_number }}"
+          "VERSAO=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Get-Content instalador.iss) -replace '^AppVersion=.*', "AppVersion=$v" | Set-Content instalador.iss
+          $c = Get-Content config/atualizacao.json -Raw | ConvertFrom-Json
+          $c.versaoAtual = $v
+          $c.urlVersao = "https://github.com/${{ github.repository }}/releases/latest/download/versao.json"
+          $c | ConvertTo-Json | Set-Content config/atualizacao.json -Encoding utf8
+          [ordered]@{
+            geradoEm = (Get-Date).ToUniversalTime().ToString('s') + 'Z'
+            versao = $v
+            projeto = "${{ github.repository }}@${{ github.sha }}"
+            regimeRegular = (git -C regime-regular rev-parse HEAD)
+            simplesNacional = (git -C simples-nacional rev-parse HEAD)
+            danfse = (git -C danfse rev-parse HEAD)
+          } | ConvertTo-Json | Set-Content config/componentes.json -Encoding utf8
+      - name: Construir (banco, JARs e WASM)
+        shell: cmd
+        run: construir.bat
+      - name: Verificar contra os casos oficiais (modo de desenvolvimento)
+        shell: pwsh
+        run: |
+          $p = Start-Process java -ArgumentList '-Djava.awt.headless=true','Launcher.java' -PassThru -RedirectStandardOutput launcher.out -RedirectStandardError launcher.err
+          $pronto = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://localhost:9000/api/regime/calculadora/dados-abertos/ufs).StatusCode -eq 200) { $pronto = $true; break } } catch { }
+            Start-Sleep 2
+          }
+          if (-not $pronto) { Get-Content launcher.out, launcher.err; throw 'As APIs não iniciaram.' }
+          node testes/verificar.mjs http://localhost:9000
+          $codigo = $LASTEXITCODE
+          Stop-Process -Id $p.Id -Force
+          Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+          exit $codigo
+      - name: Instalar o Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Certificado de assinatura (opcional)
+        if: env.HAS_CERT == 'true'
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\cert.pfx", [Convert]::FromBase64String('${{ secrets.CERT_PFX_BASE64 }}'))
+          "CERT_PFX=$env:RUNNER_TEMP\cert.pfx" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CERT_SENHA=${{ secrets.CERT_SENHA }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Empacotar (e assinar, se houver certificado)
+        shell: cmd
+        env:
+          MODULOS: ALL-MODULE-PATH   # Java embutido completo: maior, porém sem risco de módulo ausente. Remova para usar a lista enxuta do empacotar.bat
+        run: empacotar.bat
+      - name: Testar o aplicativo empacotado, sem Java nem Go no PATH (cenário do usuário final)
+        shell: pwsh
+        run: |
+          Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+          $exe = (Resolve-Path 'dist\app\CalculadoraRTC\CalculadoraRTC.exe').Path
+          $cmd = 'set "JAVA_HOME=" & set "PATH=%SystemRoot%\system32;%SystemRoot%" & set CALCRTC_HEADLESS=1 & "' + $exe + '"'
+          Start-Process cmd -ArgumentList '/c', $cmd
+          $pronto = $false
+          for ($i = 0; $i -lt 120; $i++) {
+            try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://localhost:9000/api/regime/calculadora/dados-abertos/ufs).StatusCode -eq 200) { $pronto = $true; break } } catch { }
+            Start-Sleep 2
+          }
+          if (-not $pronto) { throw 'O aplicativo empacotado não iniciou.' }
+          $int = (Invoke-WebRequest -UseBasicParsing http://localhost:9000/integridade).Content
+          Write-Host "Integridade: $int"
+          if ($int -notmatch '"ok":\s*true') { throw 'Verificação de integridade reprovada.' }
+          node testes/verificar.mjs http://localhost:9000
+          $codigo = $LASTEXITCODE
+          Get-Process CalculadoraRTC -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-Process java -ErrorAction SilentlyContinue | Stop-Process -Force
+          exit $codigo
+      - name: Gerar versao.json
+        shell: pwsh
+        run: |
+          @{ versao = $env:VERSAO; url = "https://github.com/${{ github.repository }}/releases/download/v$($env:VERSAO)/Instalador-CalculadoraRTC.exe" } | ConvertTo-Json | Set-Content versao.json -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: |
+            dist/Instalador-CalculadoraRTC.exe
+            dist/SHA256SUMS.txt
+            versao.json
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment: publicacao   # exige a sua aprovação (Settings > Environments > publicacao > Required reviewers)
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: instalador }
+      - name: Ler a versão
+        id: v
+        run: echo "versao=$(python3 -c "import json;print(json.load(open('versao.json'))['versao'])")" >> "$GITHUB_OUTPUT"
+      - name: Publicar a versão
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.versao }}
+          name: Calculadora RTC ${{ steps.v.outputs.versao }}
+          files: |
+            dist/Instalador-CalculadoraRTC.exe
+            dist/SHA256SUMS.txt
+            versao.json

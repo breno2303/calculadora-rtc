@@ -1,0 +1,21 @@
+# Abre todo mês um chamado com o roteiro de conferência que não pode ser automatizado (alíquotas e normas).
+name: Lembrete mensal de conferência
+on:
+  schedule:
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  lembrete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Abrir chamado
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create --repo "${{ github.repository }}" --title "Conferência mensal de alíquotas e normas ($(date +%Y-%m))" --body "- [ ] Resolução do Senado sobre a alíquota de referência da CBS publicada? Atualizar config/aliquotas.json (valor, status, fonte, atualizadoEm).
+          - [ ] IBS (estadual e municipal): houve mudança?
+          - [ ] Resoluções do CGSN (Simples Nacional): tabelas ou repartição de CBS/IBS alteradas? Atualizar config/simples.json.
+          - [ ] Novas versões dos repositórios da Receita? (o fluxo semanal já reconstrói; conferir a Verificação)
+          - [ ] Revisão por contador dos casos de teste, se houve mudança relevante."
